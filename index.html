@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto Investment Screener</title>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --bg2: #141720;
+    --bg3: #1a1e2a;
+    --border: #252a38;
+    --accent: #f97316;
+    --accent2: #3b82f6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #eab308;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Inter',system-ui,sans-serif; font-size:13px; min-height:100vh; }
+  
+  /* HEADER */
+  .header { background:var(--bg2); border-bottom:1px solid var(--border); padding:12px 20px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; }
+  .logo { font-size:16px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:8px; }
+  .logo span { color:var(--accent); }
+  .market-bar { display:flex; gap:16px; align-items:center; }
+  .mbar-item { display:flex; flex-direction:column; align-items:flex-end; }
+  .mbar-label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; }
+  .mbar-val { font-size:12px; font-weight:600; }
+
+  /* TABS */
+  .tabs { display:flex; background:var(--bg2); border-bottom:1px solid var(--border); padding:0 20px; gap:4px; }
+  .tab { padding:10px 18px; cursor:pointer; font-size:12px; font-weight:600; color:var(--text3); border-bottom:2px solid transparent; transition:all .2s; text-transform:uppercase; letter-spacing:.5px; }
+  .tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+  .tab:hover:not(.active) { color:var(--text2); }
+
+  /* PANELS */
+  .panel { display:none; padding:16px 20px; }
+  .panel.active { display:block; }
+
+  /* CONTROLS */
+  .controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+  .search-box { background:var(--bg3); border:1px solid var(--border); border-radius:6px; padding:7px 12px; color:var(--text); font-size:12px; width:200px; outline:none; }
+  .search-box:focus { border-color:var(--accent); }
+  .filter-btn { background:var(--bg3); border:1px solid var(--border); border-radius:6px; padding:7px 12px; color:var(--text2); font-size:11px; cursor:pointer; transition:all .2s; font-weight:600; }
+  .filter-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .filter-btn:hover:not(.active) { border-color:var(--text3); color:var(--text); }
+  .tf-btn { background:var(--bg3); border:1px solid var(--border); border-radius:4px; padding:5px 10px; color:var(--text3); font-size:11px; cursor:pointer; transition:all .2s; font-weight:600; }
+  .tf-btn.active { background:var(--accent2); border-color:var(--accent2); color:#fff; }
+  .refresh-btn { background:var(--accent); border:none; border-radius:6px; padding:7px 14px; color:#fff; font-size:11px; cursor:pointer; font-weight:700; margin-left:auto; transition:opacity .2s; }
+  .refresh-btn:hover { opacity:.85; }
+  .refresh-btn:disabled { opacity:.5; cursor:not-allowed; }
+
+  /* STATS ROW */
+  .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+  .stat-card { background:var(--bg2); border:1px solid var(--border); border-radius:8px; padding:12px 14px; }
+  .stat-label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px; }
+  .stat-val { font-size:20px; font-weight:700; }
+  .stat-val.green { color:var(--green); }
+  .stat-val.red { color:var(--red); }
+  .stat-val.yellow { color:var(--yellow); }
+  .stat-val.orange { color:var(--accent); }
+
+  /* TABLE */
+  .table-wrap { background:var(--bg2); border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  .table-scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  thead th { background:var(--bg3); padding:9px 12px; text-align:left; font-size:10px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; white-space:nowrap; border-bottom:1px solid var(--border); cursor:pointer; user-select:none; }
+  thead th:hover { color:var(--text2); }
+  tbody tr { border-bottom:1px solid var(--border); transition:background .15s; cursor:pointer; }
+  tbody tr:hover { background:var(--bg3); }
+  tbody tr:last-child { border-bottom:none; }
+  td { padding:9px 12px; white-space:nowrap; }
+  .coin-cell { display:flex; align-items:center; gap:8px; }
+  .coin-rank { color:var(--text3); font-size:11px; width:28px; }
+  .coin-logo { width:24px; height:24px; border-radius:50%; background:var(--bg3); object-fit:cover; }
+  .coin-name { font-weight:600; font-size:12px; }
+  .coin-sym { color:var(--text3); font-size:11px; }
+  
+  /* BADGES */
+  .badge { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:4px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; }
+  .badge-long { background:rgba(34,197,94,.15); color:var(--green); border:1px solid rgba(34,197,94,.3); }
+  .badge-short { background:rgba(239,68,68,.15); color:var(--red); border:1px solid rgba(239,68,68,.3); }
+  .badge-neutral { background:rgba(148,163,184,.1); color:var(--text3); border:1px solid var(--border); }
+  .badge-avoid { background:rgba(239,68,68,.08); color:#f87171; border:1px solid rgba(239,68,68,.2); }
+  .badge-cheng { background:rgba(249,115,22,.15); color:var(--accent); border:1px solid rgba(249,115,22,.3); }
+
+  /* SCORE BAR */
+  .score-wrap { display:flex; align-items:center; gap:6px; }
+  .score-bar { width:50px; height:4px; background:var(--bg3); border-radius:2px; overflow:hidden; }
+  .score-fill { height:100%; border-radius:2px; }
+  .score-num { font-size:11px; font-weight:700; min-width:24px; }
+
+  /* RSI PILL */
+  .rsi-pill { padding:2px 6px; border-radius:3px; font-size:10px; font-weight:700; }
+  .rsi-ob { background:rgba(239,68,68,.2); color:#f87171; }
+  .rsi-os { background:rgba(34,197,94,.2); color:#4ade80; }
+  .rsi-n { background:rgba(148,163,184,.1); color:var(--text3); }
+
+  /* CHENG MANDAMIENTOS */
+  .mandamientos { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; }
+  .m-card { background:var(--bg2); border:1px solid var(--border); border-radius:8px; padding:12px; }
+  .m-num { font-size:10px; font-weight:700; color:var(--accent); margin-bottom:4px; }
+  .m-title { font-size:11px; font-weight:600; color:var(--text); margin-bottom:2px; }
+  .m-desc { font-size:10px; color:var(--text3); line-height:1.4; }
+
+  /* DETAIL PANEL */
+  .detail-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:200; }
+  .detail-overlay.open { display:flex; align-items:flex-start; justify-content:flex-end; }
+  .detail-panel { background:var(--bg2); width:480px; height:100vh; overflow-y:auto; border-left:1px solid var(--border); padding:20px; }
+  .detail-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .detail-close { background:var(--bg3); border:1px solid var(--border); border-radius:6px; padding:6px 10px; color:var(--text2); cursor:pointer; font-size:12px; }
+  .detail-section { margin-bottom:16px; }
+  .detail-section-title { font-size:10px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+  .indicator-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .ind-item { background:var(--bg3); border-radius:6px; padding:10px; }
+  .ind-label { font-size:10px; color:var(--text3); margin-bottom:3px; }
+  .ind-val { font-size:14px; font-weight:700; }
+  .mandamiento-check { display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:6px; background:var(--bg3); margin-bottom:6px; }
+  .m-check-icon { font-size:14px; }
+  .m-check-text { flex:1; font-size:11px; }
+  .m-check-title { font-weight:600; color:var(--text); }
+  .m-check-detail { color:var(--text3); font-size:10px; }
+  .verdict-box { border-radius:8px; padding:14px; text-align:center; margin-top:8px; }
+  .verdict-box.long { background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.3); }
+  .verdict-box.short { background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3); }
+  .verdict-box.neutral { background:rgba(148,163,184,.08); border:1px solid var(--border); }
+  .verdict-title { font-size:18px; font-weight:800; margin-bottom:4px; }
+  .verdict-sub { font-size:11px; color:var(--text3); }
+
+  /* SIZING CALC */
+  .calc-row { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .calc-input { background:var(--bg3); border:1px solid var(--border); border-radius:6px; padding:7px 10px; color:var(--text); font-size:12px; flex:1; outline:none; }
+  .calc-input:focus { border-color:var(--accent); }
+  .calc-result { background:var(--bg3); border-radius:6px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; }
+  .calc-result-label { font-size:11px; color:var(--text3); }
+  .calc-result-val { font-size:14px; font-weight:700; color:var(--accent); }
+
+  /* LOADING */
+  .loading-wrap { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px; gap:16px; }
+  .spinner { width:36px; height:36px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-text { color:var(--text2); font-size:13px; }
+  .loading-sub { color:var(--text3); font-size:11px; }
+  .progress-bar-wrap { width:280px; background:var(--bg3); border-radius:4px; height:4px; overflow:hidden; }
+  .progress-bar-fill { height:100%; background:var(--accent); border-radius:4px; transition:width .3s; }
+
+  /* TREND ARROW */
+  .trend-up { color:var(--green); }
+  .trend-down { color:var(--red); }
+  .trend-neutral { color:var(--text3); }
+
+  /* EMPTY */
+  .empty-state { padding:40px; text-align:center; color:var(--text3); }
+
+  /* WATCHLIST */
+  .wl-empty { padding:30px; text-align:center; color:var(--text3); font-size:12px; }
+  .wl-item { background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; }
+  .wl-remove { background:none; border:none; color:var(--text3); cursor:pointer; font-size:14px; padding:4px; }
+  .wl-remove:hover { color:var(--red); }
+  .wl-note { background:var(--bg3); border:1px solid var(--border); border-radius:4px; padding:5px 8px; color:var(--text); font-size:11px; width:100%; outline:none; margin-top:6px; resize:none; }
+  .add-wl-btn { background:none; border:1px solid var(--border); border-radius:4px; padding:4px 8px; color:var(--text3); cursor:pointer; font-size:10px; transition:all .2s; }
+  .add-wl-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .add-wl-btn.added { border-color:var(--green); color:var(--green); }
+
+  /* CHENG INFO */
+  .cheng-info { background:rgba(249,115,22,.07); border:1px solid rgba(249,115,22,.2); border-radius:8px; padding:12px 16px; margin-bottom:14px; font-size:11px; color:var(--text2); line-height:1.6; }
+  .cheng-info strong { color:var(--accent); }
+
+  /* PCHANGE */
+  .pos { color:var(--green); }
+  .neg { color:var(--red); }
+
+  /* TOOLTIP */
+  .th-tip { font-size:9px; color:var(--text3); font-weight:400; display:block; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+  @media(max-width:768px) {
+    .stats-row { grid-template-columns:1fr 1fr; }
+    .mandamientos { grid-template-columns:1fr 1fr; }
+    .detail-panel { width:100vw; }
+    .market-bar { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">📊 <span>Crypto</span>Screener Pro</div>
+  <div class="market-bar" id="marketBar">
+    <div class="mbar-item">
+      <span class="mbar-label">BTC Dom.</span>
+      <span class="mbar-val" id="btcDom">—</span>
+    </div>
+    <div class="mbar-item">
+      <span class="mbar-label">Market Cap</span>
+      <span class="mbar-val" id="totalMcap">—</span>
+    </div>
+    <div class="mbar-item">
+      <span class="mbar-label">Fear & Greed</span>
+      <span class="mbar-val" id="fearGreed">—</span>
+    </div>
+    <div class="mbar-item">
+      <span class="mbar-label">Última actualiz.</span>
+      <span class="mbar-val" id="lastUpdate">—</span>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('screener')">📈 Screener Top-100</div>
+  <div class="tab" onclick="switchTab('cheng')">🎯 Método Cheng</div>
+  <div class="tab" onclick="switchTab('watchlist')">⭐ Watchlist</div>
+</div>
+
+<!-- PANEL A: SCREENER TOP-100 -->
+<div class="panel active" id="panel-screener">
+  <div class="controls">
+    <input class="search-box" id="searchA" placeholder="🔍 Buscar crypto..." oninput="filterTable()">
+    <button class="filter-btn active" onclick="setFilter('all')" id="fAll">Todas</button>
+    <button class="filter-btn" onclick="setFilter('long')" id="fLong">🟢 LONG</button>
+    <button class="filter-btn" onclick="setFilter('short')" id="fShort">🔴 SHORT</button>
+    <button class="filter-btn" onclick="setFilter('oversold')" id="fOS">Sobreventa</button>
+    <button class="filter-btn" onclick="setFilter('overbought')" id="fOB">Sobrecompra</button>
+    <div style="display:flex;gap:4px;align-items:center;">
+      <span style="font-size:10px;color:var(--text3);margin-right:2px;">TF:</span>
+      <button class="tf-btn" onclick="setTF('1h')" id="tf1h">1H</button>
+      <button class="tf-btn active" onclick="setTF('4h')" id="tf4h">4H</button>
+      <button class="tf-btn" onclick="setTF('1d')" id="tf1d">1D</button>
+    </div>
+    <button class="refresh-btn" onclick="loadAll()" id="refreshBtn">↻ Actualizar</button>
+  </div>
+
+  <div class="stats-row" id="statsRow">
+    <div class="stat-card"><div class="stat-label">LONG Setups</div><div class="stat-val green" id="sLong">—</div></div>
+    <div class="stat-card"><div class="stat-label">SHORT Setups</div><div class="stat-val red" id="sShort">—</div></div>
+    <div class="stat-card"><div class="stat-label">Sobreventa (RSI&lt;35)</div><div class="stat-val yellow" id="sOS">—</div></div>
+    <div class="stat-card"><div class="stat-label">Sobrecompra (RSI&gt;65)</div><div class="stat-val orange" id="sOB">—</div></div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <table id="mainTable">
+        <thead>
+          <tr>
+            <th onclick="sortTable('rank')"># <span class="th-tip">Rank</span></th>
+            <th>Crypto</th>
+            <th onclick="sortTable('price')">Precio</th>
+            <th onclick="sortTable('change24h')">24H</th>
+            <th onclick="sortTable('change7d')">7D</th>
+            <th onclick="sortTable('rsi')">RSI <span class="th-tip" id="rsiTF">4H</span></th>
+            <th>Tendencia</th>
+            <th onclick="sortTable('score')">Score <span class="th-tip">0-100</span></th>
+            <th>Setup</th>
+            <th>ATH%</th>
+            <th>WL</th>
+          </tr>
+        </thead>
+        <tbody id="mainTbody">
+          <tr><td colspan="11"><div class="loading-wrap">
+            <div class="spinner"></div>
+            <div class="loading-text">Cargando datos del mercado...</div>
+            <div class="loading-sub" id="loadingStatus">Conectando con CoinGecko...</div>
+            <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar" style="width:0%"></div></div>
+          </div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL B: MÉTODO CHENG -->
+<div class="panel" id="panel-cheng">
+  <div class="cheng-info">
+    <strong>Método Cheng — SHORT en altcoins bajistas</strong><br>
+    Este módulo escanea cryptos fuera del top-100 (posiciones 101-500) buscando candidatos SHORT según los 6 Mandamientos. Solo activos con tendencia bajista estructural confirmada. Apalancamiento siempre x1. Capital máximo por operación: 20-25%.
+  </div>
+
+  <div class="mandamientos">
+    <div class="m-card"><div class="m-num">M1</div><div class="m-title">Apalancamiento x1</div><div class="m-desc">Mínimo riesgo de liquidación. Sin cross-margin.</div></div>
+    <div class="m-card"><div class="m-num">M2</div><div class="m-title">Histórico bajista</div><div class="m-desc">Tendencia de meses o años. EMA50 &lt; EMA200. &gt;50% desde ATH.</div></div>
+    <div class="m-card"><div class="m-num">M3</div><div class="m-title">Max 20-25% por op.</div><div class="m-desc">La cuenta sobrevive cualquier trade.</div></div>
+    <div class="m-card"><div class="m-num">M4</div><div class="m-title">Promediar en resistencias</div><div class="m-desc">Solo en niveles 4H/Daily confirmados.</div></div>
+    <div class="m-card"><div class="m-num">M5</div><div class="m-title">Sin pumps recientes</div><div class="m-desc">Cambio 7D &lt; +15%. Sin momentum alcista.</div></div>
+    <div class="m-card"><div class="m-num">M6</div><div class="m-title">Velazos incoherentes</div><div class="m-desc">Mechas largas contra tendencia bajista.</div></div>
+  </div>
+
+  <div class="controls">
+    <input class="search-box" id="searchC" placeholder="🔍 Buscar altcoin..." oninput="filterCheng()">
+    <button class="filter-btn active" onclick="setChengFilter('all')" id="cfAll">Todos</button>
+    <button class="filter-btn" onclick="setChengFilter('6of6')" id="cf6">✅ 6/6</button>
+    <button class="filter-btn" onclick="setChengFilter('5of6')" id="cf5">5/6+</button>
+    <button class="filter-btn" onclick="setChengFilter('4of6')" id="cf4">4/6+</button>
+    <button class="refresh-btn" onclick="loadCheng()" id="refreshCheng">↻ Cargar Top 101-500</button>
+  </div>
+
+  <div class="stats-row" id="chengStats">
+    <div class="stat-card"><div class="stat-label">Candidatos SHORT</div><div class="stat-val orange" id="csCandidates">—</div></div>
+    <div class="stat-card"><div class="stat-label">6/6 Mandamientos</div><div class="stat-val green" id="cs6">—</div></div>
+    <div class="stat-card"><div class="stat-label">Con velas incoher.</div><div class="stat-val yellow" id="csWick">—</div></div>
+    <div class="stat-card"><div class="stat-label">En resistencia 4H</div><div class="stat-val red" id="csRes">—</div></div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <table id="chengTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Altcoin</th>
+            <th>Precio</th>
+            <th>7D</th>
+            <th>30D</th>
+            <th>ATH%</th>
+            <th>RSI 4H</th>
+            <th>Tendencia</th>
+            <th>Mandamientos</th>
+            <th>Score Cheng</th>
+            <th>WL</th>
+          </tr>
+        </thead>
+        <tbody id="chengTbody">
+          <tr><td colspan="11"><div class="empty-state">Pulsa "Cargar Top 101-500" para escanear candidatos Cheng</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL C: WATCHLIST -->
+<div class="panel" id="panel-watchlist">
+  <div style="margin-bottom:14px;">
+    <div style="font-size:13px;color:var(--text2);margin-bottom:4px;">Tu lista de seguimiento personal. Los datos se guardan en tu navegador.</div>
+  </div>
+  <div id="watchlistContent"><div class="wl-empty">No tienes cryptos en seguimiento. Añádelas desde el Screener o el módulo Cheng.</div></div>
+</div>
+
+<!-- DETAIL OVERLAY -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail(event)">
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img id="dLogo" src="" style="width:36px;height:36px;border-radius:50%;" onerror="this.style.display='none'">
+        <div>
+          <div style="font-size:18px;font-weight:800;" id="dName">—</div>
+          <div style="font-size:11px;color:var(--text3);" id="dSym">—</div>
+        </div>
+      </div>
+      <button class="detail-close" onclick="closeDetailBtn()">✕ Cerrar</button>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Precio & Mercado</div>
+      <div class="indicator-grid">
+        <div class="ind-item"><div class="ind-label">Precio actual</div><div class="ind-val" id="dPrice">—</div></div>
+        <div class="ind-item"><div class="ind-label">Cap. Mercado</div><div class="ind-val" id="dMcap">—</div></div>
+        <div class="ind-item"><div class="ind-label">Cambio 24H</div><div class="ind-val" id="d24h">—</div></div>
+        <div class="ind-item"><div class="ind-label">Cambio 7D</div><div class="ind-val" id="d7d">—</div></div>
+        <div class="ind-item"><div class="ind-label">Volumen 24H</div><div class="ind-val" id="dVol">—</div></div>
+        <div class="ind-item"><div class="ind-label">Desde ATH</div><div class="ind-val" id="dAth">—</div></div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Indicadores Técnicos</div>
+      <div class="indicator-grid">
+        <div class="ind-item"><div class="ind-label">RSI (1H)</div><div class="ind-val" id="dRsi1h">—</div></div>
+        <div class="ind-item"><div class="ind-label">RSI (4H)</div><div class="ind-val" id="dRsi4h">—</div></div>
+        <div class="ind-item"><div class="ind-label">RSI (1D)</div><div class="ind-val" id="dRsi1d">—</div></div>
+        <div class="ind-item"><div class="ind-label">MACD Signal</div><div class="ind-val" id="dMacd">—</div></div>
+        <div class="ind-item"><div class="ind-label">vs EMA50</div><div class="ind-val" id="dEma50">—</div></div>
+        <div class="ind-item"><div class="ind-label">vs EMA200</div><div class="ind-val" id="dEma200">—</div></div>
+        <div class="ind-item"><div class="ind-label">Vol. Relativo</div><div class="ind-val" id="dVolRel">—</div></div>
+        <div class="ind-item"><div class="ind-label">Vela Incoher.</div><div class="ind-val" id="dWick">—</div></div>
+      </div>
+    </div>
+
+    <div class="detail-section" id="mandSection">
+      <div class="detail-section-title">6 Mandamientos (Cheng)</div>
+      <div id="mandChecks"></div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Calculadora de Sizing</div>
+      <div class="calc-row">
+        <input class="calc-input" id="calcCapital" type="number" placeholder="Capital total (USDT)" oninput="calcSizing()">
+        <select class="calc-input" id="calcPct" onchange="calcSizing()" style="max-width:120px;">
+          <option value="20">20% (M3)</option>
+          <option value="25">25% (M3)</option>
+          <option value="10">10% (conservador)</option>
+          <option value="15">15%</option>
+        </select>
+      </div>
+      <div class="calc-result">
+        <span class="calc-result-label">Tamaño de posición:</span>
+        <span class="calc-result-val" id="calcResult">—</span>
+      </div>
+      <div style="font-size:10px;color:var(--text3);margin-top:6px;">Con apalancamiento x1 (aislado). Nunca superes el límite del Mandamiento 3.</div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Veredicto</div>
+      <div class="verdict-box neutral" id="verdictBox">
+        <div class="verdict-title" id="verdictTitle">—</div>
+        <div class="verdict-sub" id="verdictSub">—</div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Notas personales</div>
+      <textarea class="wl-note" id="detailNote" rows="3" placeholder="Escribe tu tesis de inversión, niveles clave, notas..." oninput="saveNote()"></textarea>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let allCoins = [];
+let chengCoins = [];
+let currentFilter = 'all';
+let currentChengFilter = 'all';
+let currentTF = '4h';
+let sortKey = 'rank';
+let sortDir = 1;
+let watchlist = JSON.parse(localStorage.getItem('wl_v2') || '[]');
+let notes = JSON.parse(localStorage.getItem('notes_v1') || '{}');
+let currentDetail = null;
+let isLoading = false;
+
+// ============================================================
+// UTILS
+// ============================================================
+const fmt = (n, d=2) => n == null ? '—' : n.toLocaleString('es-ES', {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtPrice = n => {
+  if(n == null) return '—';
+  if(n >= 1000) return '$' + fmt(n, 0);
+  if(n >= 1) return '$' + fmt(n, 3);
+  if(n >= 0.01) return '$' + fmt(n, 4);
+  return '$' + n.toFixed(6);
+};
+const fmtMcap = n => {
+  if(!n) return '—';
+  if(n >= 1e12) return '$' + (n/1e12).toFixed(2) + 'T';
+  if(n >= 1e9) return '$' + (n/1e9).toFixed(2) + 'B';
+  if(n >= 1e6) return '$' + (n/1e6).toFixed(1) + 'M';
+  return '$' + fmt(n,0);
+};
+const pctColor = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const pctStr = v => v == null ? '—' : (v > 0 ? '+' : '') + fmt(v,2) + '%';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function setProgress(pct, msg) {
+  const bar = document.getElementById('progressBar');
+  const status = document.getElementById('loadingStatus');
+  if(bar) bar.style.width = pct + '%';
+  if(status && msg) status.textContent = msg;
+}
+
+// ============================================================
+// RSI CALCULATION
+// ============================================================
+function calcRSI(closes, period=14) {
+  if(!closes || closes.length < period + 1) return null;
+  let gains = 0, losses = 0;
+  for(let i = 1; i <= period; i++) {
+    const diff = closes[i] - closes[i-1];
+    if(diff > 0) gains += diff; else losses -= diff;
+  }
+  let avgGain = gains / period;
+  let avgLoss = losses / period;
+  for(let i = period + 1; i < closes.length; i++) {
+    const diff = closes[i] - closes[i-1];
+    avgGain = (avgGain * (period-1) + Math.max(diff, 0)) / period;
+    avgLoss = (avgLoss * (period-1) + Math.max(-diff, 0)) / period;
+  }
+  if(avgLoss === 0) return 100;
+  const rs = avgGain / avgLoss;
+  return 100 - (100 / (1 + rs));
+}
+
+// EMA
+function calcEMA(closes, period) {
+  if(!closes || closes.length < period) return null;
+  const k = 2 / (period + 1);
+  let ema = closes.slice(0, period).reduce((a,b) => a+b, 0) / period;
+  for(let i = period; i < closes.length; i++) {
+    ema = closes[i] * k + ema * (1 - k);
+  }
+  return ema;
+}
+
+// MACD
+function calcMACD(closes) {
+  if(!closes || closes.length < 26) return null;
+  const ema12 = calcEMA(closes, 12);
+  const ema26 = calcEMA(closes, 26);
+  if(!ema12 || !ema26) return null;
+  return ema12 - ema26;
+}
+
+// Wick detection
+function detectWick(ohlcv) {
+  if(!ohlcv || ohlcv.length < 3) return false;
+  const last = ohlcv[ohlcv.length - 1];
+  const [ts, open, high, low, close, vol] = last;
+  const body = Math.abs(close - open);
+  const upperWick = high - Math.max(open, close);
+  const lowerWick = Math.min(open, close) - low;
+  const maxWick = Math.max(upperWick, lowerWick);
+  return body > 0 && maxWick > body * 2;
+}
+
+// ============================================================
+// BINANCE OHLCV
+// ============================================================
+async function fetchOHLCV(symbol, interval, limit=100) {
+  try {
+    const sym = symbol.toUpperCase().replace('-', '') + 'USDT';
+    const url = `https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${interval}&limit=${limit}`;
+    const r = await fetch(url);
+    if(!r.ok) return null;
+    const data = await r.json();
+    if(!Array.isArray(data) || data.length === 0) return null;
+    return data.map(k => [k[0], parseFloat(k[1]), parseFloat(k[2]), parseFloat(k[3]), parseFloat(k[4]), parseFloat(k[5])]);
+  } catch(e) { return null; }
+}
+
+async function getTechnicals(symbol) {
+  const [ohlcv1h, ohlcv4h, ohlcv1d] = await Promise.all([
+    fetchOHLCV(symbol, '1h', 50),
+    fetchOHLCV(symbol, '4h', 100),
+    fetchOHLCV(symbol, '1d', 220)
+  ]);
+
+  const closes1h = ohlcv1h ? ohlcv1h.map(k => k[4]) : null;
+  const closes4h = ohlcv4h ? ohlcv4h.map(k => k[4]) : null;
+  const closes1d = ohlcv1d ? ohlcv1d.map(k => k[4]) : null;
+
+  const rsi1h = calcRSI(closes1h);
+  const rsi4h = calcRSI(closes4h);
+  const rsi1d = calcRSI(closes1d);
+
+  const ema50 = closes1d ? calcEMA(closes1d, 50) : null;
+  const ema200 = closes1d ? calcEMA(closes1d, 200) : null;
+  const macd = closes1d ? calcMACD(closes1d) : null;
+  const wickDetected = ohlcv4h ? detectWick(ohlcv4h) : false;
+
+  const currentPrice = closes1d ? closes1d[closes1d.length - 1] : null;
+
+  // Volume relative
+  let volRelative = null;
+  if(ohlcv4h && ohlcv4h.length >= 20) {
+    const vols = ohlcv4h.map(k => k[5]);
+    const avgVol = vols.slice(-21, -1).reduce((a,b)=>a+b,0) / 20;
+    const lastVol = vols[vols.length-1];
+    volRelative = avgVol > 0 ? lastVol / avgVol : null;
+  }
+
+  // Trend: bearish if ema50 < ema200
+  const bearTrend = ema50 && ema200 ? ema50 < ema200 : null;
+  const priceVsEma50 = currentPrice && ema50 ? ((currentPrice - ema50) / ema50) * 100 : null;
+  const priceVsEma200 = currentPrice && ema200 ? ((currentPrice - ema200) / ema200) * 100 : null;
+
+  return { rsi1h, rsi4h, rsi1d, ema50, ema200, macd, wickDetected, bearTrend, priceVsEma50, priceVsEma200, volRelative };
+}
+
+// ============================================================
+// SCORING
+// ============================================================
+function calcScore(coin, tech, type = 'screener') {
+  if(!tech) return 50;
+  let score = 50;
+  const rsi = currentTF === '1h' ? tech.rsi1h : currentTF === '4h' ? tech.rsi4h : tech.rsi1d;
+
+  if(type === 'screener') {
+    // Neutral scoring — finds both long and short setups
+    if(rsi != null) {
+      if(rsi < 30) score += 20;
+      else if(rsi < 40) score += 10;
+      else if(rsi > 70) score -= 10;
+      else if(rsi > 60) score -= 5;
+    }
+    if(tech.macd != null) {
+      if(tech.macd > 0) score += 8;
+      else score -= 8;
+    }
+    if(tech.bearTrend === false) score += 10; // bullish trend
+    if(tech.bearTrend === true) score -= 10;
+    if(tech.volRelative != null && tech.volRelative > 1.5) score += 7;
+    if(coin.price_change_percentage_7d_in_currency != null) {
+      const c7 = coin.price_change_percentage_7d_in_currency;
+      if(c7 > 10) score += 5;
+      if(c7 < -20) score -= 5;
+    }
+    score = Math.max(0, Math.min(100, score));
+  } else {
+    // Cheng scoring — purely for SHORT
+    score = 0;
+    const athPct = coin.ath_change_percentage;
+    if(athPct != null && athPct < -50) score += 30;
+    else if(athPct != null && athPct < -35) score += 15;
+
+    if(tech.bearTrend === true) score += 25;
+
+    const c7 = coin.price_change_percentage_7d_in_currency;
+    if(c7 != null && c7 < 15) score += 20;
+
+    if(tech.rsi4h != null && tech.rsi4h > 55 && tech.rsi4h < 75) score += 15;
+
+    if(tech.wickDetected) score += 10;
+
+    score = Math.max(0, Math.min(100, score));
+  }
+  return Math.round(score);
+}
+
+function getSetup(coin, tech) {
+  if(!tech) return 'neutral';
+  const rsi = currentTF === '1h' ? tech.rsi1h : currentTF === '4h' ? tech.rsi4h : tech.rsi1d;
+  const c24 = coin.price_change_percentage_24h;
+  const score = calcScore(coin, tech, 'screener');
+
+  if(score >= 65 && rsi != null && rsi < 45) return 'long';
+  if(score <= 35 || (tech.bearTrend === true && rsi != null && rsi > 60)) return 'short';
+  if(rsi != null && rsi < 32) return 'long';
+  if(rsi != null && rsi > 68) return 'short';
+  return 'neutral';
+}
+
+function evalMandamientos(coin, tech) {
+  const c7 = coin.price_change_percentage_7d_in_currency;
+  const ath = coin.ath_change_percentage;
+  const results = [
+    { title: 'M1 — Apalancamiento x1', pass: true, detail: 'Siempre aplicable. Usar modo Aislado en Pionex.' },
+    { title: 'M2 — Histórico bajista', pass: tech && tech.bearTrend === true && ath != null && ath < -40, detail: tech ? `ATH: ${pctStr(ath)} | EMA50 ${tech.bearTrend === true ? '< EMA200 ✓' : '> EMA200 ✗'}` : 'Sin datos técnicos' },
+    { title: 'M3 — Max 20-25% capital', pass: true, detail: 'Gestión manual. Ver calculadora de sizing.' },
+    { title: 'M4 — Promediar en resistencias', pass: tech && tech.rsi4h != null && tech.rsi4h > 55 && tech.rsi4h < 72, detail: tech && tech.rsi4h ? `RSI 4H: ${fmt(tech.rsi4h,1)} — ${tech.rsi4h > 55 && tech.rsi4h < 72 ? 'Zona de resistencia potencial' : 'Fuera de zona óptima'}` : 'Sin datos' },
+    { title: 'M5 — Sin pumps recientes', pass: c7 != null && c7 < 15, detail: `Cambio 7D: ${pctStr(c7)}` },
+    { title: 'M6 — Velazos incoherentes', pass: tech && tech.wickDetected, detail: tech ? (tech.wickDetected ? 'Vela con mecha detectada en 4H ✓' : 'Sin velas incoherentes en 4H') : 'Sin datos' }
+  ];
+  return results;
+}
+
+function chengScore(coin, tech) {
+  const mands = evalMandamientos(coin, tech);
+  const passed = mands.filter(m => m.pass).length;
+  return { score: calcScore(coin, tech, 'cheng'), passed, mands };
+}
+
+// ============================================================
+// COINGECKO FETCH
+// ============================================================
+async function fetchCoinGeckoPage(page, perPage=100) {
+  const url = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=${perPage}&page=${page}&sparkline=false&price_change_percentage=24h,7d,30d`;
+  const r = await fetch(url);
+  if(!r.ok) throw new Error('CoinGecko error ' + r.status);
+  return await r.json();
+}
+
+async function fetchGlobalData() {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/global');
+    if(!r.ok) return;
+    const d = await r.json();
+    const dd = d.data;
+    document.getElementById('btcDom').textContent = fmt(dd.market_cap_percentage?.bitcoin, 1) + '%';
+    document.getElementById('totalMcap').textContent = fmtMcap(dd.total_market_cap?.usd);
+  } catch(e) {}
+}
+
+async function fetchFearGreed() {
+  try {
+    const r = await fetch('https://api.alternative.me/fng/?limit=1');
+    if(!r.ok) return;
+    const d = await r.json();
+    const val = d.data?.[0]?.value;
+    const cls = d.data?.[0]?.value_classification;
+    const el = document.getElementById('fearGreed');
+    if(val) {
+      el.textContent = val + ' — ' + cls;
+      el.style.color = val < 25 ? 'var(--red)' : val > 75 ? 'var(--green)' : 'var(--yellow)';
+    }
+  } catch(e) {}
+}
+
+// ============================================================
+// LOAD ALL (TOP 100)
+// ============================================================
+async function loadAll() {
+  if(isLoading) return;
+  isLoading = true;
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Cargando...';
+
+  document.getElementById('mainTbody').innerHTML = `<tr><td colspan="11"><div class="loading-wrap">
+    <div class="spinner"></div>
+    <div class="loading-text">Cargando top-100...</div>
+    <div class="loading-sub" id="loadingStatus">Conectando con CoinGecko...</div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar" style="width:5%"></div></div>
+  </div></td></tr>`;
+
+  try {
+    setProgress(10, 'Obteniendo top-100 por capitalización...');
+    const coins = await fetchCoinGeckoPage(1, 100);
+    setProgress(30, `${coins.length} cryptos obtenidas. Calculando indicadores técnicos...`);
+
+    await fetchGlobalData();
+    await fetchFearGreed();
+
+    // Fetch technicals in batches
+    const results = [];
+    const batchSize = 5;
+    for(let i = 0; i < coins.length; i += batchSize) {
+      const batch = coins.slice(i, i + batchSize);
+      const techBatch = await Promise.all(batch.map(c => getTechnicals(c.symbol)));
+      for(let j = 0; j < batch.length; j++) {
+        results.push({ coin: batch[j], tech: techBatch[j] });
+      }
+      const pct = 30 + Math.round(((i + batchSize) / coins.length) * 65);
+      setProgress(Math.min(pct, 95), `Analizando ${Math.min(i+batchSize, coins.length)} / ${coins.length}...`);
+      await sleep(120);
+    }
+
+    allCoins = results;
+    setProgress(100, 'Completado');
+    renderTable();
+    updateStats();
+    document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('es-ES');
+  } catch(e) {
+    document.getElementById('mainTbody').innerHTML = `<tr><td colspan="11"><div class="empty-state">Error cargando datos: ${e.message}<br><small>Verifica tu conexión o espera unos segundos y reintenta.</small></div></td></tr>`;
+  }
+
+  isLoading = false;
+  btn.disabled = false;
+  btn.textContent = '↻ Actualizar';
+}
+
+// ============================================================
+// LOAD CHENG (TOP 101-500)
+// ============================================================
+async function loadCheng() {
+  if(isLoading) return;
+  isLoading = true;
+  const btn = document.getElementById('refreshCheng');
+  btn.disabled = true;
+  btn.textContent = '⏳ Cargando...';
+
+  document.getElementById('chengTbody').innerHTML = `<tr><td colspan="11"><div class="loading-wrap">
+    <div class="spinner"></div>
+    <div class="loading-text">Escaneando altcoins 101-500...</div>
+    <div class="loading-sub" id="chengStatus">Descargando datos de CoinGecko...</div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="chengProgress" style="width:3%"></div></div>
+  </div></td></tr>`;
+
+  const setP = (p, m) => {
+    const b = document.getElementById('chengProgress');
+    const s = document.getElementById('chengStatus');
+    if(b) b.style.width = p + '%';
+    if(s && m) s.textContent = m;
+  };
+
+  try {
+    setP(5, 'Cargando página 2 (101-200)...');
+    const p2 = await fetchCoinGeckoPage(2, 100);
+    await sleep(1200);
+    setP(15, 'Cargando página 3 (201-300)...');
+    const p3 = await fetchCoinGeckoPage(3, 100);
+    await sleep(1200);
+    setP(25, 'Cargando página 4 (301-400)...');
+    const p4 = await fetchCoinGeckoPage(4, 100);
+    await sleep(1200);
+    setP(35, 'Cargando página 5 (401-500)...');
+    const p5 = await fetchCoinGeckoPage(5, 100);
+    await sleep(1200);
+
+    const allAlt = [...p2, ...p3, ...p4, ...p5];
+    setP(40, `${allAlt.length} altcoins obtenidas. Filtrando candidatos bajistas...`);
+
+    // Pre-filter: only coins with significant ATH drop
+    const candidates = allAlt.filter(c => c.ath_change_percentage != null && c.ath_change_percentage < -30);
+    setP(45, `${candidates.length} candidatos con caída >30% desde ATH. Calculando técnicos...`);
+
+    const results = [];
+    const batchSize = 4;
+    for(let i = 0; i < candidates.length; i += batchSize) {
+      const batch = candidates.slice(i, i + batchSize);
+      const techBatch = await Promise.all(batch.map(c => getTechnicals(c.symbol)));
+      for(let j = 0; j < batch.length; j++) {
+        const cs = chengScore(batch[j], techBatch[j]);
+        if(cs.passed >= 3) {
+          results.push({ coin: batch[j], tech: techBatch[j], cheng: cs });
+        }
+      }
+      const pct = 45 + Math.round(((i + batchSize) / candidates.length) * 50);
+      setP(Math.min(pct, 95), `Procesando ${Math.min(i+batchSize, candidates.length)} / ${candidates.length}...`);
+      await sleep(150);
+    }
+
+    chengCoins = results.sort((a,b) => b.cheng.score - a.cheng.score);
+    setP(100, 'Completado');
+    renderChengTable();
+    updateChengStats();
+  } catch(e) {
+    document.getElementById('chengTbody').innerHTML = `<tr><td colspan="11"><div class="empty-state">Error: ${e.message}</div></td></tr>`;
+  }
+
+  isLoading = false;
+  btn.disabled = false;
+  btn.textContent = '↻ Cargar Top 101-500';
+}
+
+// ============================================================
+// RENDER TABLE A
+// ============================================================
+function renderTable() {
+  const search = document.getElementById('searchA').value.toLowerCase();
+  let data = [...allCoins];
+
+  // Filter
+  if(currentFilter !== 'all') {
+    data = data.filter(({coin, tech}) => {
+      const setup = getSetup(coin, tech);
+      const rsi = tech ? (currentTF === '1h' ? tech.rsi1h : currentTF === '4h' ? tech.rsi4h : tech.rsi1d) : null;
+      if(currentFilter === 'long') return setup === 'long';
+      if(currentFilter === 'short') return setup === 'short';
+      if(currentFilter === 'oversold') return rsi != null && rsi < 35;
+      if(currentFilter === 'overbought') return rsi != null && rsi > 65;
+      return true;
+    });
+  }
+
+  // Search
+  if(search) {
+    data = data.filter(({coin}) =>
+      coin.name.toLowerCase().includes(search) ||
+      coin.symbol.toLowerCase().includes(search)
+    );
+  }
+
+  // Sort
+  data.sort((a, b) => {
+    let va, vb;
+    if(sortKey === 'rank') { va = a.coin.market_cap_rank; vb = b.coin.market_cap_rank; }
+    else if(sortKey === 'price') { va = a.coin.current_price; vb = b.coin.current_price; }
+    else if(sortKey === 'change24h') { va = a.coin.price_change_percentage_24h; vb = b.coin.price_change_percentage_24h; }
+    else if(sortKey === 'change7d') { va = a.coin.price_change_percentage_7d_in_currency; vb = b.coin.price_change_percentage_7d_in_currency; }
+    else if(sortKey === 'rsi') {
+      va = a.tech ? (currentTF === '1h' ? a.tech.rsi1h : currentTF === '4h' ? a.tech.rsi4h : a.tech.rsi1d) : null;
+      vb = b.tech ? (currentTF === '1h' ? b.tech.rsi1h : currentTF === '4h' ? b.tech.rsi4h : b.tech.rsi1d) : null;
+    }
+    else if(sortKey === 'score') { va = calcScore(a.coin, a.tech); vb = calcScore(b.coin, b.tech); }
+    if(va == null) return 1; if(vb == null) return -1;
+    return (va - vb) * sortDir;
+  });
+
+  const tbody = document.getElementById('mainTbody');
+  if(data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="11"><div class="empty-state">No hay cryptos que coincidan con los filtros aplicados</div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = data.map(({coin, tech}) => {
+    const rsi = tech ? (currentTF === '1h' ? tech.rsi1h : currentTF === '4h' ? tech.rsi4h : tech.rsi1d) : null;
+    const setup = getSetup(coin, tech);
+    const score = calcScore(coin, tech);
+    const scoreColor = score >= 65 ? 'var(--green)' : score >= 45 ? 'var(--yellow)' : 'var(--red)';
+    const rsiClass = rsi == null ? 'rsi-n' : rsi < 35 ? 'rsi-os' : rsi > 65 ? 'rsi-ob' : 'rsi-n';
+    const trend = tech ? (tech.bearTrend === true ? '<span class="trend-down">↓ Bajista</span>' : tech.bearTrend === false ? '<span class="trend-up">↑ Alcista</span>' : '<span class="trend-neutral">— Lateral</span>') : '—';
+    const inWL = watchlist.includes(coin.id);
+    const setupBadge = setup === 'long' ? '<span class="badge badge-long">▲ LONG</span>' : setup === 'short' ? '<span class="badge badge-short">▼ SHORT</span>' : '<span class="badge badge-neutral">— Neutral</span>';
+    const ath = coin.ath_change_percentage;
+
+    return `<tr onclick="openDetail('${coin.id}')">
+      <td><span style="color:var(--text3);font-size:11px;">${coin.market_cap_rank}</span></td>
+      <td>
+        <div class="coin-cell">
+          <img class="coin-logo" src="${coin.image}" onerror="this.src=''" alt="">
+          <div>
+            <div class="coin-name">${coin.name}</div>
+            <div class="coin-sym">${coin.symbol.toUpperCase()}</div>
+          </div>
+        </div>
+      </td>
+      <td style="font-weight:600;">${fmtPrice(coin.current_price)}</td>
+      <td class="${pctColor(coin.price_change_percentage_24h)}">${pctStr(coin.price_change_percentage_24h)}</td>
+      <td class="${pctColor(coin.price_change_percentage_7d_in_currency)}">${pctStr(coin.price_change_percentage_7d_in_currency)}</td>
+      <td><span class="rsi-pill ${rsiClass}">${rsi != null ? fmt(rsi,1) : '—'}</span></td>
+      <td>${trend}</td>
+      <td>
+        <div class="score-wrap">
+          <div class="score-bar"><div class="score-fill" style="width:${score}%;background:${scoreColor}"></div></div>
+          <span class="score-num" style="color:${scoreColor}">${score}</span>
+        </div>
+      </td>
+      <td>${setupBadge}</td>
+      <td class="${ath != null && ath < -50 ? 'neg' : ath != null && ath > -20 ? 'pos' : 'trend-neutral'}">${pctStr(ath)}</td>
+      <td><button class="add-wl-btn ${inWL ? 'added' : ''}" onclick="toggleWL(event,'${coin.id}')">${inWL ? '★' : '☆'}</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// RENDER CHENG TABLE
+// ============================================================
+function renderChengTable() {
+  const search = document.getElementById('searchC').value.toLowerCase();
+  let data = [...chengCoins];
+
+  if(currentChengFilter !== 'all') {
+    data = data.filter(({cheng}) => {
+      if(currentChengFilter === '6of6') return cheng.passed >= 6;
+      if(currentChengFilter === '5of6') return cheng.passed >= 5;
+      if(currentChengFilter === '4of6') return cheng.passed >= 4;
+      return true;
+    });
+  }
+
+  if(search) {
+    data = data.filter(({coin}) =>
+      coin.name.toLowerCase().includes(search) ||
+      coin.symbol.toLowerCase().includes(search)
+    );
+  }
+
+  const tbody = document.getElementById('chengTbody');
+  if(data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="11"><div class="empty-state">No hay candidatos que cumplan los filtros seleccionados</div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = data.map(({coin, tech, cheng}) => {
+    const ath = coin.ath_change_percentage;
+    const c7 = coin.price_change_percentage_7d_in_currency;
+    const c30 = coin.price_change_percentage_30d_in_currency;
+    const rsi4h = tech ? tech.rsi4h : null;
+    const trend = tech ? (tech.bearTrend === true ? '<span class="trend-down">↓ Bajista</span>' : '<span class="trend-up">↑ Alcista</span>') : '—';
+    const inWL = watchlist.includes(coin.id);
+    const scoreColor = cheng.score >= 70 ? 'var(--accent)' : cheng.score >= 50 ? 'var(--yellow)' : 'var(--text3)';
+    const mandBadge = cheng.passed >= 6 ? `<span class="badge badge-cheng">✅ ${cheng.passed}/6</span>` :
+                      cheng.passed >= 5 ? `<span class="badge badge-long">${cheng.passed}/6</span>` :
+                      `<span class="badge badge-neutral">${cheng.passed}/6</span>`;
+
+    return `<tr onclick="openDetail('${coin.id}', true)">
+      <td><span style="color:var(--text3);font-size:11px;">${coin.market_cap_rank}</span></td>
+      <td>
+        <div class="coin-cell">
+          <img class="coin-logo" src="${coin.image}" alt="">
+          <div>
+            <div class="coin-name">${coin.name}</div>
+            <div class="coin-sym">${coin.symbol.toUpperCase()}</div>
+          </div>
+        </div>
+      </td>
+      <td style="font-weight:600;">${fmtPrice(coin.current_price)}</td>
+      <td class="${pctColor(c7)}">${pctStr(c7)}</td>
+      <td class="${pctColor(c30)}">${pctStr(c30)}</td>
+      <td class="neg">${pctStr(ath)}</td>
+      <td><span class="rsi-pill ${rsi4h == null ? 'rsi-n' : rsi4h < 35 ? 'rsi-os' : rsi4h > 65 ? 'rsi-ob' : 'rsi-n'}">${rsi4h != null ? fmt(rsi4h,1) : '—'}</span></td>
+      <td>${trend}</td>
+      <td>${mandBadge}</td>
+      <td>
+        <div class="score-wrap">
+          <div class="score-bar"><div class="score-fill" style="width:${cheng.score}%;background:${scoreColor}"></div></div>
+          <span class="score-num" style="color:${scoreColor}">${cheng.score}</span>
+        </div>
+      </td>
+      <td><button class="add-wl-btn ${inWL ? 'added' : ''}" onclick="toggleWL(event,'${coin.id}')">${inWL ? '★' : '☆'}</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// STATS
+// ============================================================
+function updateStats() {
+  const coins = allCoins;
+  let long=0, short=0, os=0, ob=0;
+  coins.forEach(({coin, tech}) => {
+    const setup = getSetup(coin, tech);
+    const rsi = tech ? (currentTF === '1h' ? tech.rsi1h : currentTF === '4h' ? tech.rsi4h : tech.rsi1d) : null;
+    if(setup === 'long') long++;
+    if(setup === 'short') short++;
+    if(rsi != null && rsi < 35) os++;
+    if(rsi != null && rsi > 65) ob++;
+  });
+  document.getElementById('sLong').textContent = long;
+  document.getElementById('sShort').textContent = short;
+  document.getElementById('sOS').textContent = os;
+  document.getElementById('sOB').textContent = ob;
+}
+
+function updateChengStats() {
+  const data = chengCoins;
+  const candidates = data.length;
+  const s6 = data.filter(d => d.cheng.passed >= 6).length;
+  const wick = data.filter(d => d.tech && d.tech.wickDetected).length;
+  const res = data.filter(d => d.tech && d.tech.rsi4h != null && d.tech.rsi4h > 55 && d.tech.rsi4h < 75).length;
+  document.getElementById('csCandidates').textContent = candidates;
+  document.getElementById('cs6').textContent = s6;
+  document.getElementById('csWick').textContent = wick;
+  document.getElementById('csRes').textContent = res;
+}
+
+// ============================================================
+// DETAIL PANEL
+// ============================================================
+function openDetail(coinId, isCheng = false) {
+  const source = isCheng ? chengCoins : allCoins;
+  const item = source.find(d => d.coin.id === coinId);
+  if(!item) return;
+
+  const { coin, tech } = item;
+  currentDetail = coinId;
+
+  document.getElementById('dLogo').src = coin.image;
+  document.getElementById('dName').textContent = coin.name;
+  document.getElementById('dSym').textContent = coin.symbol.toUpperCase() + ' · Rank #' + coin.market_cap_rank;
+  document.getElementById('dPrice').textContent = fmtPrice(coin.current_price);
+  document.getElementById('dMcap').textContent = fmtMcap(coin.market_cap);
+  document.getElementById('d24h').innerHTML = `<span class="${pctColor(coin.price_change_percentage_24h)}">${pctStr(coin.price_change_percentage_24h)}</span>`;
+  document.getElementById('d7d').innerHTML = `<span class="${pctColor(coin.price_change_percentage_7d_in_currency)}">${pctStr(coin.price_change_percentage_7d_in_currency)}</span>`;
+  document.getElementById('dVol').textContent = fmtMcap(coin.total_volume);
+  document.getElementById('dAth').innerHTML = `<span class="neg">${pctStr(coin.ath_change_percentage)}</span>`;
+
+  if(tech) {
+    const rsiColor = r => r == null ? '' : r < 35 ? 'color:var(--green)' : r > 65 ? 'color:var(--red)' : '';
+    document.getElementById('dRsi1h').innerHTML = `<span style="${rsiColor(tech.rsi1h)}">${tech.rsi1h != null ? fmt(tech.rsi1h,1) : '—'}</span>`;
+    document.getElementById('dRsi4h').innerHTML = `<span style="${rsiColor(tech.rsi4h)}">${tech.rsi4h != null ? fmt(tech.rsi4h,1) : '—'}</span>`;
+    document.getElementById('dRsi1d').innerHTML = `<span style="${rsiColor(tech.rsi1d)}">${tech.rsi1d != null ? fmt(tech.rsi1d,1) : '—'}</span>`;
+    document.getElementById('dMacd').innerHTML = tech.macd != null ? `<span class="${tech.macd > 0 ? 'pos' : 'neg'}">${tech.macd > 0 ? '▲ Alcista' : '▼ Bajista'}</span>` : '—';
+    document.getElementById('dEma50').innerHTML = tech.priceVsEma50 != null ? `<span class="${pctColor(tech.priceVsEma50)}">${pctStr(tech.priceVsEma50)}</span>` : '—';
+    document.getElementById('dEma200').innerHTML = tech.priceVsEma200 != null ? `<span class="${pctColor(tech.priceVsEma200)}">${pctStr(tech.priceVsEma200)}</span>` : '—';
+    document.getElementById('dVolRel').innerHTML = tech.volRelative != null ? `<span class="${tech.volRelative > 1.5 ? 'pos' : ''}">${fmt(tech.volRelative,2)}x</span>` : '—';
+    document.getElementById('dWick').innerHTML = tech.wickDetected ? '<span class="pos">✓ Detectada</span>' : '<span style="color:var(--text3)">No detectada</span>';
+  } else {
+    ['dRsi1h','dRsi4h','dRsi1d','dMacd','dEma50','dEma200','dVolRel','dWick'].forEach(id => document.getElementById(id).textContent = '—');
+  }
+
+  // Mandamientos
+  const mands = evalMandamientos(coin, tech);
+  document.getElementById('mandChecks').innerHTML = mands.map(m => `
+    <div class="mandamiento-check">
+      <div class="m-check-icon">${m.pass ? '✅' : '❌'}</div>
+      <div class="m-check-text">
+        <div class="m-check-title">${m.title}</div>
+        <div class="m-check-detail">${m.detail}</div>
+      </div>
+    </div>
+  `).join('');
+
+  // Verdict
+  const setup = getSetup(coin, tech);
+  const score = calcScore(coin, tech);
+  const vBox = document.getElementById('verdictBox');
+  const vTitle = document.getElementById('verdictTitle');
+  const vSub = document.getElementById('verdictSub');
+  vBox.className = `verdict-box ${setup === 'long' ? 'long' : setup === 'short' ? 'short' : 'neutral'}`;
+  vTitle.textContent = setup === 'long' ? '▲ LONG SETUP' : setup === 'short' ? '▼ SHORT SETUP' : '— NEUTRAL';
+  vTitle.style.color = setup === 'long' ? 'var(--green)' : setup === 'short' ? 'var(--red)' : 'var(--text2)';
+  vSub.textContent = `Score: ${score}/100 · Siempre valida con análisis propio antes de entrar`;
+
+  // Notes
+  document.getElementById('detailNote').value = notes[coinId] || '';
+
+  document.getElementById('detailOverlay').classList.add('open');
+}
+
+function closeDetail(e) {
+  if(e.target === document.getElementById('detailOverlay')) closeDetailBtn();
+}
+function closeDetailBtn() {
+  document.getElementById('detailOverlay').classList.remove('open');
+  currentDetail = null;
+}
+
+function saveNote() {
+  if(!currentDetail) return;
+  notes[currentDetail] = document.getElementById('detailNote').value;
+  localStorage.setItem('notes_v1', JSON.stringify(notes));
+}
+
+function calcSizing() {
+  const cap = parseFloat(document.getElementById('calcCapital').value);
+  const pct = parseFloat(document.getElementById('calcPct').value);
+  if(!cap || !pct) { document.getElementById('calcResult').textContent = '—'; return; }
+  const size = cap * (pct / 100);
+  document.getElementById('calcResult').textContent = '$' + fmt(size, 2) + ' USDT';
+}
+
+// ============================================================
+// WATCHLIST
+// ============================================================
+function toggleWL(e, coinId) {
+  e.stopPropagation();
+  if(watchlist.includes(coinId)) {
+    watchlist = watchlist.filter(id => id !== coinId);
+  } else {
+    watchlist.push(coinId);
+  }
+  localStorage.setItem('wl_v2', JSON.stringify(watchlist));
+  renderTable();
+  renderChengTable();
+  renderWatchlist();
+}
+
+function renderWatchlist() {
+  const container = document.getElementById('watchlistContent');
+  if(watchlist.length === 0) {
+    container.innerHTML = '<div class="wl-empty">No tienes cryptos en seguimiento.<br>Añádelas con ☆ desde el Screener o el módulo Cheng.</div>';
+    return;
+  }
+
+  const allData = [...allCoins, ...chengCoins];
+  container.innerHTML = watchlist.map(id => {
+    const item = allData.find(d => d.coin.id === id);
+    if(!item) return `<div class="wl-item"><span style="color:var(--text3);font-size:11px;">${id}</span><button class="wl-remove" onclick="toggleWL(event,'${id}')">✕</button></div>`;
+    const { coin, tech } = item;
+    const setup = getSetup(coin, tech);
+    const setupBadge = setup === 'long' ? '<span class="badge badge-long">▲ LONG</span>' : setup === 'short' ? '<span class="badge badge-short">▼ SHORT</span>' : '<span class="badge badge-neutral">— Neutral</span>';
+    const note = notes[id];
+    return `<div class="wl-item" style="flex-direction:column;align-items:stretch;gap:8px;" onclick="openDetail('${id}')">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div class="coin-cell">
+          <img class="coin-logo" src="${coin.image}" alt="">
+          <div>
+            <div class="coin-name">${coin.name} <span style="color:var(--text3);font-weight:400;font-size:11px;">#${coin.market_cap_rank}</span></div>
+            <div style="display:flex;gap:6px;align-items:center;margin-top:2px;">
+              <span style="font-size:12px;font-weight:600;">${fmtPrice(coin.current_price)}</span>
+              <span class="${pctColor(coin.price_change_percentage_24h)}" style="font-size:11px;">${pctStr(coin.price_change_percentage_24h)}</span>
+              ${setupBadge}
+            </div>
+          </div>
+        </div>
+        <button class="wl-remove" onclick="toggleWL(event,'${id}')">✕</button>
+      </div>
+      ${note ? `<div style="font-size:11px;color:var(--text3);background:var(--bg3);border-radius:4px;padding:6px 8px;line-height:1.4;">${note}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// CONTROLS
+// ============================================================
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  const tabs = ['screener', 'cheng', 'watchlist'];
+  document.querySelectorAll('.tab')[tabs.indexOf(tab)].classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+  if(tab === 'watchlist') renderWatchlist();
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  ['All','Long','Short','OS','OB'].forEach(x => document.getElementById('f'+x)?.classList.remove('active'));
+  const map = {all:'All', long:'Long', short:'Short', oversold:'OS', overbought:'OB'};
+  document.getElementById('f' + map[f])?.classList.add('active');
+  renderTable();
+}
+
+function setChengFilter(f) {
+  currentChengFilter = f;
+  ['All','6','5','4'].forEach(x => document.getElementById('cf'+x)?.classList.remove('active'));
+  const map = {all:'All', '6of6':'6', '5of6':'5', '4of6':'4'};
+  document.getElementById('cf' + map[f])?.classList.add('active');
+  renderChengTable();
+}
+
+function setTF(tf) {
+  currentTF = tf;
+  ['1h','4h','1d'].forEach(t => document.getElementById('tf'+t)?.classList.remove('active'));
+  document.getElementById('tf'+tf)?.classList.add('active');
+  document.getElementById('rsiTF').textContent = tf.toUpperCase();
+  renderTable();
+  updateStats();
+}
+
+function filterTable() { renderTable(); }
+function filterCheng() { renderChengTable(); }
+
+function sortTable(key) {
+  if(sortKey === key) sortDir *= -1;
+  else { sortKey = key; sortDir = -1; }
+  renderTable();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('load', () => {
+  loadAll();
+});
+</script>
+</body>
+</html>
